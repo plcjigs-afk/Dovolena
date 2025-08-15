@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Gran Canaria – Google-style pin se stínem</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin:0; }
+    #map { height:100vh; }
+    #controls {
+      position:absolute; top:10px; right:10px; z-index:1000; 
+      background:white; padding:10px; border-radius:5px; 
+      max-width:180px;
+    }
+    .star { cursor:pointer; font-size:18px; color:gold; }
+    .category-label span {
+      display:inline-block;
+      width:15px;
+      height:15px;
+      margin-right:5px;
+      border:1px solid black;
+      vertical-align:middle;
+    }
+  </style>
+</head>
+<body>
+
+<div id="controls">
+  <b>Filtr kategorií:</b><br>
+  <label class="category-label"><span style="background:#28a745;"></span>
+    <input type="checkbox" class="categoryCheck" value="green" checked> Pláže
+  </label><br>
+  <label class="category-label"><span style="background:#ffc107;"></span>
+    <input type="checkbox" class="categoryCheck" value="yellow" checked> Hory
+  </label><br>
+  <label class="category-label"><span style="background:#dc3545;"></span>
+    <input type="checkbox" class="categoryCheck" value="red" checked> Hotely
+  </label><br>
+  <label class="category-label"><span style="background:#007bff;"></span>
+    <input type="checkbox" class="categoryCheck" value="blue" checked> Kulturní památky
+  </label><br>
+  <label class="category-label"><span style="background:#17a2b8;"></span>
+    <input type="checkbox" class="categoryCheck" value="cyan" checked> Přírodní útvary
+  </label><br>
+  <label class="category-label"><span style="background:#6f42c1;"></span>
+    <input type="checkbox" class="categoryCheck" value="purple" checked> Parky
+  </label>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  var map = L.map('map').setView([27.95, -15.6], 10);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  var colorOptions = {
+    green: "Pláže",
+    yellow: "Hory",
+    red: "Hotely",
+    blue: "Město",
+    cyan: "Přírodní útvary",
+    purple: "Parky"
+  };
+
+  var colorMap = {
+    green: "#28a745",
+    yellow: "#ffc107",
+    red: "#dc3545",
+    blue: "#007bff",
+    cyan: "#17a2b8",
+    purple: "#6f42c1"
+  };
+
+  var places = [
+    { name: "Roque Nublo", lat: 27.9711, lon: -15.6126, desc: "Symbol ostrova, 70m vysoká sopečná skála s výhledem na hory.Parkování u Mirador de la Goleta(35 min chuze) ", rating: 5, color: "cyan" },
+    { name: "Pico de las Nieves", lat: 27.9648, lon: -15.5634, desc: "Nejvyšší vrchol Gran Canarie (1949 m) s výhledem na celý ostrov (moc lidí, snídané v lese ).", rating: 5, color: "cyan" },
+    { name: "Dunas de Maspalomas", lat: 27.7407, lon: -15.5738, desc: "Rozsáhlé písečné duny, přírodní rezervace ideální pro procházky.(koupání od 17:00 pak západ slunce, parkign u GC Mas. Parking One) ", rating: 5, color: "green" },
+    { name: "Faro de Maspalomas", lat: 27.7352, lon: -15.5983, desc: "Historický maják z 19. století na promenádě u oceánu, Nechodí se jako hlavní cíl cesty .(parking u Boulevard El Faro.1,5euro  za hodinu)", rating: 3, color: "blue" },
+    { name: "Puerto de Mogán", lat: 27.8234, lon: -15.7608, desc: "Malebný přístav s kanály a květinami, přezdívaný Malé Benátky.(Vychod slunce u play de mogan (faro del ", rating: 5, color: "blue" },
+    { name: "Puerto Rico", lat: 27.7847, lon: -15.7128, desc: "Turistické město s přístavem, pláží a možností výletů na moře.", rating: 4, color: "green" },
+    { name: "Anfi del Mar", lat: 27.7732, lon: -15.6931, desc: "Luxusní pláž s bílým pískem a palmami, ideální na koupání.", rating: 4, color: "green" },
+    { name: "Tejeda", lat: 27.9960, lon: -15.6149, desc: "Horská vesnice ... (není hlavní výlet)", rating: 2, color: "yellow" },
+    { name: "Teror", lat: 28.0630, lon: -15.5462, desc: "Koloniální městečko s bazilikou a tradičními dřevěnými balkóny.(neni hlavní výlet)", rating: 2, color: "blue" },
+    { name: "Fataga", lat: 27.8876, lon: -15.5641, desc: "Tradiční horská vesnička s úzkými uličkami a palmami.(na fotku a pryčú", rating: 4, color: "yellow" },
+    { name: "San Agustín", lat: 27.7736, lon: -15.5404, desc: "Klidnější přímořská čtvrť s pěknou pláží a promenádou.", rating: 3, color: "green" },
+    { name: "Playa del Inglés", lat: 27.7597, lon: -15.5643, desc: "Známé letovisko s dlouhou pláží a rušným nočním životem.", rating: 4, color: "green" },
+    { name: "Playa de Amadores", lat: 27.7908, lon: -15.7246, desc: "Půlkruhová pláž s jemným pískem, ideální pro rodiny.", rating: 4, color: "green" },
+    { name: "Barranco de Guayadeque", lat: 27.9279, lon: -15.4599, desc: "Údolí s jeskynními domy a tradičními restauracemi.(velka šance ze to nenajdu)", rating: 4, color: "cyan" },
+    { name: "Barranco de Güigüi", lat: 27.9559, lon: -15.8195, desc: "Odlehlé údolí s krásnou pláží, dostupné jen pěšky nebo lodí.((parkovani u La Aldea de San Nicolás, 3h jedna cesta 5 km ) ", rating: 4, color: "cyan" },
+    { name: "Caldera de Bandama", lat: 28.0321, lon: -15.4536, desc: "Sopečný kráter s turistickou stezkou a vyhlídkou.", rating: 4, color: "cyan" },
+    { name: "Caldera de Gáldar", lat: 28.0421, lon: -15.6167, desc: "Sopečné území v severní části ostrova, ideální na výlety.", rating: 4, color: "cyan" },
+    { name: "Mirador del Balcón", lat: 28.0195, lon: -15.7848, desc: "Skleněná vyhlídka na dramatické západní pobřeží, Dračí hřbet.", rating: 4, color: "cyan" },
+    { name: "Ventana del Nublo", lat: 27.9523, lon: -15.5963, desc: "Přírodní kamenné okno s výhledem na Roque Nublo.", rating: 4, color: "cyan" },
+    { name: "Roque Bentayga", lat: 27.9916, lon: -15.6410, desc: "Posvátná hora s archeologickým významem a výhledem.", rating: 5, color: "cyan" },
+    { name: "Cruz de Tejeda", lat: 28.0069, lon: -15.5996, desc: "Vyhlídka a křižovatka horských cest u centra ostrova.", rating: 4, color: "cyan" },
+    { name: "Las Palmas de Gran Canaria", lat: 28.1258, lon: -15.4324, desc: "Hlavní město s historickým centrem, trhy a pláží.", rating: 4, color: "blue" },
+    { name: "Arucas", lat: 28.1201, lon: -15.5212, desc: "Město s impozantním kostelem a rumovou palírnou Arehucas.", rating: 4, color: "blue" },
+    { name: "Agaete", lat: 28.1023, lon: -15.7007, desc: "Přístavní město s přírodními bazény a cestami do hor.", rating: 4, color: "green" },
+    { name: "Agüimes", lat: 27.9018, lon: -15.4463, desc: "Koloniální město s malebnými uličkami a uměleckými sochami.", rating: 4, color: "blue" },
+    { name: "Cueva Pintada", lat: 28.1442, lon: -15.6545, desc: "Archeologické naleziště s geometrickými malbami původních obyvatel.", rating: 4, color: "blue" },
+    { name: "Valerón Cave", lat: 28.1388, lon: -15.6031, desc: "Systém jeskyní kdysi sloužících jako sýpky domorodců.", rating: 4, color: "blue" },
+    { name: "Los Azulejos de Veneguera", lat: 27.9218, lon: -15.7246, desc: "Barevné duhové skály s vyhlídkou u silnice.", rating: 4, color: "cyan" },
+    { name: "Cactualdea Park", lat: 27.9590, lon: -15.7806, desc: "Kaktusová zahrada s tisíci druhů kaktusů a výhledy.", rating: 4, color: "purple" },
+    { name: "El Bufadero de La Garita", lat: 28.0030, lon: -15.3735, desc: "Přírodní gejzír vytvořený vlnami bijícími do pobřeží.", rating: 4, color: "cyan" },
+    { name: "HOTEL1", lat: 27.7711, lon: -15.6892, desc: "Luxusní hotel, výborné recenze.", rating: 5, color: "red" },
+    { name: "HOTEL2", lat: 27.7864, lon: -15.7092, desc: "Standardní hotel, průměrné služby.", rating: 3, color: "red" }
+  ];
+
+  var markersLayer = L.layerGroup().addTo(map);
+
+  function createPopupContent(place) {
+    let starsHtml = "";
+    for(let i=1;i<=5;i++){
+      starsHtml += `<span class="star" data-star="${i}" data-place="${place.name}">${i<=place.rating?"⭐":"☆"}</span>`;
+    }
+    return `<b>${place.name}</b><br>${place.desc}<br>${starsHtml}<br><i>${colorOptions[place.color]}</i>`;
+  }
+
+  function createMarker(place) {
+    const icon = L.divIcon({
+      className: "",
+      html: `
+        <svg width="30" height="50" viewBox="0 0 30 50">
+          <ellipse cx="15" cy="47" rx="8" ry="3" fill="rgba(0,0,0,0.3)" />
+          <circle cx="15" cy="12" r="10" fill="${colorMap[place.color]}" stroke="black" stroke-width="1"/>
+          <path d="M15 33 L25 10 L5 10 Z" fill="${colorMap[place.color]}" stroke="black" stroke-width="1"/>
+        </svg>
+      `,
+      iconSize: [30,50],
+      iconAnchor: [15,45],
+      popupAnchor: [0,-45]
+    });
+    const marker = L.marker([place.lat, place.lon], { icon: icon });
+    marker.bindPopup(createPopupContent(place));
+    marker.category = place.color;
+    markersLayer.addLayer(marker);
+  }
+
+  places.forEach(createMarker);
+
+  function updateMarkers() {
+    const checked = Array.from(document.querySelectorAll(".categoryCheck:checked")).map(cb => cb.value);
+    markersLayer.eachLayer(marker => {
+      if (checked.includes(marker.category)) {
+        if (!map.hasLayer(marker)) map.addLayer(marker);
+      } else {
+        if (map.hasLayer(marker)) map.removeLayer(marker);
+      }
+    });
+  }
+
+  document.querySelectorAll(".categoryCheck").forEach(cb => cb.addEventListener("change", updateMarkers));
+
+  map.on('popupopen', function(e) {
+    const popupEl = e.popup.getElement();
+    popupEl.querySelectorAll(".star").forEach(star => {
+      star.addEventListener("click", function() {
+        const placeName = this.dataset.place;
+        const rating = parseInt(this.dataset.star);
+        const place = places.find(p => p.name === placeName);
+        if (place) {
+          place.rating = rating;
+          e.popup.setContent(createPopupContent(place));
+        }
+      });
+    });
+  });
+</script>
+
+</body>
+</html>
